@@ -1,7 +1,6 @@
 from conversation.read_jsonfile import clear_messages
-# from wherever your resume function lives:
-# from conversation.summary import resume_messages
-
+from conversation.summary import resume_messages
+from core.response import get_ai_response
 
 COMMANDS = {
     "/clear":  "Clear the conversation",
@@ -25,9 +24,8 @@ def handle_builtin_command(command: str):
         clear_messages()
         return True, "Conversation history cleared."
 
-    # if command in ("resume", "/resume"):
-    #     summary = resume_messages()   # your existing function
-    #     return True, "Conversation compacted."
+    if command in ("resume", "/resume"):
+        return True, resume_messages()
 
     if command == "/help":
         return True, "Commands:\n" + "\n".join(

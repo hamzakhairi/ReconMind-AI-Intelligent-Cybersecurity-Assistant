@@ -4,7 +4,6 @@ from conversation.read_jsonfile import read_messages, append_message
 from tool_schema.tool_schema import TOOLS
 from core.excute_the_commands import validate_tool_call
 
-
 def save_tool_result(tool_call_id, result):
     append_message({
         "role": "tool",
@@ -16,7 +15,12 @@ def save_tool_result(tool_call_id, result):
 def get_ai_response(on_chunk=None):
     messages = read_messages()
 
-    content, tool_calls = chat(messages, tools=TOOLS, on_chunk=on_chunk)
+    content, tool_calls = chat(
+            messages,
+            tools=TOOLS,
+            on_chunk=on_chunk
+        )
+
 
     if tool_calls:
         # save what the assistant asked for
