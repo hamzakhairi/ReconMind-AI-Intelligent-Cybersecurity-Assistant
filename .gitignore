@@ -19,16 +19,16 @@ dist/
 *.egg-info/
 
 # Logs
-*.log
-debug.log
+# *.log
+# debug.log
 
-# Conversation history
-conversation/history.json
-conversation/messages.json
+# # Conversation history
+# conversation/history.json
+# conversation/messages.json
 
-# Workspace generated files
-workspace/*
-!workspace/.gitkeep
+# # Workspace generated files
+# workspace/*
+# !workspace/.gitkeep
 
 # Testing and coverage
 .pytest_cache/
@@ -56,3 +56,6 @@ Thumbs.db
 *.tmp
 *.swp
 *.bak
+
+src/
+trash/

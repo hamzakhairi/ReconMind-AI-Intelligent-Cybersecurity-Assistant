@@ -1,0 +1,6 @@
+{
+    "access_log": "data/access.log",
+    "auth_log": "data/auth.log",
+    "report_json": "reports/report.json",
+    "report_md": "reports/report.md"
+}
