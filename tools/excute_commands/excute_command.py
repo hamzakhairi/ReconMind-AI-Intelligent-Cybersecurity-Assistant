@@ -60,7 +60,8 @@ def run_streaming(command: str, timeout: int = 120):
         text=True,
         bufsize=1,
         start_new_session=True,            # lets us kill the whole process group
-        env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
+        # env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
+        env=os.environ.copy()
     )
     state.current_proc = proc
 
@@ -144,14 +145,6 @@ def execute_command(command: str, reason: str):
             token in DANGEROUS_COMMANDS
             for token in tokens
         )
-# "APPROVAL REQUIRED" , 
-        # if dangerous or not safe:
-        #     approved = request_approval(f"Command: {command} Reason: {reason}")
-        #     if not approved:
-        #         return {
-        #             "status": "cancelled",
-        #             "message": "Rejected by user" 
-        #         }
         with open("debug.log", "a", encoding="utf-8") as file:
             file.write("enter \n")
         
@@ -165,31 +158,6 @@ def execute_command(command: str, reason: str):
                 }
         with open("debug.log", "a", encoding="utf-8") as file:
             file.write("end \n")
-        # result = subprocess.run(
-        #     command,
-        #     cwd=WORKSPACE,
-        #     capture_output=True,
-        #     text=True,
-        #     shell=True,
-        #     executable="/bin/bash",
-        #     timeout=30,
-        #     env={
-        #         "PATH": "/usr/bin:/bin",
-        #         "LANG": "C.UTF-8"
-        #     }
-        # )
-
-        # print("\n[DEBUG STDOUT]")
-        # print(result.stdout)
-
-        # print("\n[DEBUG STDERR]")
-        # print(result.stderr)
-
-        # print("\n[DEBUG EXIT CODE]")
-        # print(result.returncode)
-
-        # print("\n[DEBUG OUTPUT LENGTH]")
-        # print(len(result.stdout))
 
         return run_streaming(command)
 
