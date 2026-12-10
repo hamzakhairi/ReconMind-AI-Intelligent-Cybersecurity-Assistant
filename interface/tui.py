@@ -27,12 +27,25 @@ from core.builtin import handle_builtin_command, COMMANDS
 from core import state
 from workspace import WORKSPACE
 
+from io import StringIO
+
+from rich.console import Console
+from rich.markdown import Markdown
+import re
+from prompt_toolkit.formatted_text import ANSI, to_formatted_text
+import io
+
+import urllib.request
+from prompt_toolkit.output import ColorDepth
+from PIL import Image
+
+
 APP_NAME = "ReconMind AI"
 APP_VERSION = "v1.0"
 ACCENT_CHARS = set("╭╮╰╯│─▄▀█")
 MAX_BLOCK_LINES = 500          # lines kept per command block
 AUTO_COLLAPSE = True           # collapse finished commands you never toggled
-
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^`]*)$")
 busy = False
 mouse_on = True                # F2 switches this (off = select / copy text)
 pending_approval = None        # {"name", "arguments", "tool_call_id"}
@@ -45,6 +58,7 @@ bindings = KeyBindings()
 # Blocks are only changed on the UI thread (through call_ui).
 blocks = []
 header_lines = {}              # line number in the box -> block index
+PROTECTED_RE = re.compile(r"(`{3,}|~{3,}).*?(?:\1|\Z)|`[^`\n]+`", re.S)
 
 
 # ───────────────────────── banner ─────────────────────────
@@ -109,6 +123,134 @@ def build_banner(total_width):
 
 # ───────────────────────── colors ─────────────────────────
 
+
+def unwrap_markdown(text):
+    """Remove ```markdown wrappers so their content is rendered."""
+    out = []
+    outer = None      # fence of the markdown wrapper we are inside
+    inner = None      # fence of a normal code block
+
+    for line in text.split("\n"):
+        match = FENCE.match(line)
+        if match:
+            fence = match.group(1)
+            lang = match.group(2).strip().lower()
+            closes = lambda opened: (
+                not lang and fence[0] == opened[0] and len(fence) >= len(opened)
+            )
+
+            if inner:
+                if closes(inner):
+                    inner = None
+            elif outer and closes(outer):
+                outer = None
+                out.append("")
+                continue
+            elif not outer and lang in ("markdown", "md"):
+                outer = fence
+                out.append("")
+                continue
+            else:
+                inner = fence
+
+        out.append(line)
+
+    return "\n".join(out)
+
+
+def render_markdown(text, width):
+    """Markdown -> text with ANSI colors (real tables, bold, code, lists...)."""
+    buf = StringIO()
+    console = Console(
+        file=buf,
+        force_terminal=True,
+        color_system="truecolor",
+        width=width,
+        legacy_windows=False,
+    )
+    console.print(Markdown(
+        unwrap_markdown(text),
+        code_theme="monokai",
+        hyperlinks=False,      # prompt_toolkit can't display Rich's clickable links
+    ))
+    return buf.getvalue().rstrip()
+
+IMAGE_RE = re.compile(
+    r"!\[[^\]]*\]\((?P<md>[^)\s]+)[^)]*\)"                                   # ![alt](url)
+    r"|(?P<bare>https?://[^\s)\]>]+\.(?:jpe?g|png|gif|webp|bmp)(?:\?[^\s)\]>]*)?)",  # bare url
+    re.I,
+)
+
+
+def image_to_ansi(url, max_cols=60, max_rows=24):
+    """Download an image and draw it with half-block characters (2 pixels per cell)."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        data = r.read(15_000_000)
+
+    img = Image.open(io.BytesIO(data)).convert("RGB")
+    w, h = img.size
+    scale = min(max_cols / w, (max_rows * 2) / h)
+    new_w = max(1, int(w * scale))
+    new_h = max(2, int(h * scale))
+    new_h -= new_h % 2                                   # need an even number of pixel rows
+    img = img.resize((new_w, new_h), Image.LANCZOS)
+    px = img.load()
+
+    lines = []
+    for y in range(0, new_h, 2):
+        row = []
+        for x in range(new_w):
+            r1, g1, b1 = px[x, y]                        # top pixel    -> foreground
+            r2, g2, b2 = px[x, y + 1]                    # bottom pixel -> background
+            row.append(f"\x1b[38;2;{r1};{g1};{b1}m\x1b[48;2;{r2};{g2};{b2}m▀")
+        lines.append("".join(row) + "\x1b[0m")
+    return "\n".join(lines)
+
+
+def render_reply(text, width):
+    """Render markdown, drawing images, but never inside code fences or inline code."""
+    protected = [m.span() for m in PROTECTED_RE.finditer(text)]
+
+    def in_code(pos):
+        return any(a <= pos < b for a, b in protected)
+
+    parts, pos = [], 0
+
+    for m in IMAGE_RE.finditer(text):
+        if in_code(m.start()):
+            continue                                   # keep it as text
+
+        before = text[pos:m.start()].strip()
+        if before:
+            parts.append(render_markdown(before, width))
+
+        url = m.group("md") or m.group("bare")
+        try:
+            parts.append(image_to_ansi(url, max_cols=min(width, 60)))
+        except Exception as error:
+            parts.append(f"[could not load image: {url} ({error})]")
+        pos = m.end()
+
+    rest = text[pos:].strip()
+    if rest:
+        parts.append(render_markdown(rest, width))
+
+    return "\n\n".join(parts)
+
+# def render_markdown(text, width):
+#     """Markdown -> text with ANSI colors (real tables, bold, code, lists...)."""
+#     buf = StringIO()
+#     console = Console(
+#         file=buf,
+#         force_terminal=True,
+#         color_system="truecolor",
+#         width=width,
+#         legacy_windows=False,
+#     )
+#     console.print(Markdown(text, code_theme="monokai"))
+#     return buf.getvalue().rstrip()
+
 class OutputLexer(Lexer):
     def lex_document(self, document):
         lines = document.lines
@@ -152,6 +294,13 @@ class OutputLexer(Lexer):
                     else:
                         fragments.append((st, ch))
                 return fragments
+
+            if "\x1b" in line:                      # line has markdown colors
+                frags = []
+                for item in to_formatted_text(ANSI(line)):
+                    style, text = item[0], item[1]
+                    frags.append((f"{kind} {style}".strip(), text))
+                return frags
 
             return [(kind, line)]
 
@@ -528,8 +677,20 @@ def handle_response(response):
 
         response = get_ai_response()
 
-    text = (response or "").strip().replace("\n", "\n  ")
-    add_output(f"● {text}")
+    # text = (response or "").strip().replace("\n", "\n  ")
+    # add_output(f"● {text}")
+    # add_separator()
+    try:
+        width = max(40, app.output.get_size().columns - 6)
+    except Exception:
+        width = 94
+
+    # rendered = render_markdown((response or "").strip(), width)
+    rendered = render_reply((response or "").strip(), width)
+    lines = rendered.split("\n")
+    text = "● " + lines[0] + "".join("\n  " + l for l in lines[1:])
+
+    add_output(text)
     add_separator()
 
 
@@ -692,7 +853,8 @@ app = Application(
     key_bindings=bindings,
     style=style,
     full_screen=True,
-    mouse_support=Condition(lambda: mouse_on)
+    mouse_support=Condition(lambda: mouse_on),
+    color_depth=ColorDepth.TRUE_COLOR,
 )
 
 
