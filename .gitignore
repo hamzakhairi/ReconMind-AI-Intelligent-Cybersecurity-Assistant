@@ -1,61 +1,12 @@
-# Environment variables and secrets
 .env
-.env.*
-!.env.example
-
-# Python virtual environments
-.venv/
 venv/
-env/
-
-# Python cache
+.venv/
 __pycache__/
-*.py[cod]
-*$py.class
+*.pyc
 
-# Build and distribution
-build/
-dist/
-*.egg-info/
+conversation/messages.json
+workspace/
+config/setting-model.local.json
 
-# Logs
-# *.log
-# debug.log
-
-# # Conversation history
-# conversation/history.json
-# conversation/messages.json
-
-# # Workspace generated files
-# workspace/*
-# !workspace/.gitkeep
-
-# Testing and coverage
-.pytest_cache/
-.coverage
-htmlcov/
-
-# Type checking and linting
-.mypy_cache/
-.ruff_cache/
-
-# RAG generated indexes
-*.faiss
-*.pkl
-chroma_db/
-
-# IDE configuration
-.vscode/
-.idea/
-
-# Operating system files
-.DS_Store
-Thumbs.db
-
-# Temporary files
-*.tmp
-*.swp
-*.bak
-
-src/
-trash/
+src/conversation/messages.json
+src/conversation/messages.json.lock

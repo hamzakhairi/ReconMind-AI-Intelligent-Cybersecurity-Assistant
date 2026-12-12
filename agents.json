@@ -1,0 +1,22 @@
+[
+  {
+    "name": "recon",
+    "description": "Subdomains, hosts, tech detection",
+    "selected": false
+  },
+  {
+    "name": "code-review",
+    "description": "Review code and suggest fixes",
+    "selected": true
+  },
+  {
+    "name": "network-enum",
+    "description": "DNS, ports and services",
+    "selected": false
+  },
+  {
+    "name": "bug-bounty",
+    "description": "Attack surface and reports",
+    "selected": false
+  }
+]

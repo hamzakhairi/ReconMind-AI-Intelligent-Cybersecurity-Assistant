@@ -1,0 +1,7 @@
+{
+  "ftp": {
+    "module": "src.functions.ftp.ftp_server",
+    "port": 21,
+    "tools": ["ftp_list", "ftp_cwd", "ftp_read_text", "ftp_download", "ftp_upload"]
+  }
+}

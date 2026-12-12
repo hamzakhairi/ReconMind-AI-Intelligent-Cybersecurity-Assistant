@@ -1,78 +1,24 @@
 [project]
-name = "reconmind-ai-intelligent-cybersecurity-assistant"
+name = "ai-agent"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 dependencies = [
-    "aiohappyeyeballs==2.7.1",
-    "aiohttp==3.14.5",
-    "aiosignal==1.4.0",
-    "annotated-types==0.8.0",
-    "anyio==4.16.0",
-    "attrs==26.1.0",
-    "certifi==2026.11.20",
-    "charset-normalizer==3.5.3",
-    "click==8.5.1",
-    "cloudpickle==3.1.3",
-    "defusedxml==0.7.1",
-    "distro==1.9.0",
-    "frozenlist==1.8.0",
-    "h11==0.16.0",
-    "httpcore==1.0.9",
-    "httpcore2==2.18.1",
-    "httpx==0.29.0",
-    "httpx-sse==0.4.3",
-    "httpx2==2.18.1",
-    "idna==3.21",
-    "jiter==0.19.0",
-    "joblib==1.6.0",
-    "jsonpatch==1.48",
-    "jsonpointer==3.12",
-    "langchain-classic==1.1.0",
-    "langchain-community==0.4.2",
-    "langchain-core==1.9.3",
-    "langchain-protocol==0.0.22",
-    "langchain-text-splitters==1.2.0",
-    "langsmith==0.16.10",
-    "multidict==7.2.1",
-    "nltk==3.10.4",
-    "numpy==2.5.5",
-    "openai==3.66.0",
-    "orjson==3.13.0",
-    "packaging==26.4",
-    "pillow>=13.0.0",
-    "prompt-toolkit==3.0.53",
-    "propcache==0.5.4",
-    "pydantic==2.14.4",
-    "pydantic-core==2.50.5",
-    "pydantic-settings==2.16.4",
-    "python-dotenv==1.2.4",
-    "pyyaml==6.0.4",
-    "rank-bm25==0.2.2",
-    "regex==2026.12.8",
-    "requests==2.34.2",
-    "requests-toolbelt==1.0.0",
-    "rich>=15.0.0",
-    "sniffio==1.3.1",
-    "sqlalchemy==2.1.10",
-    "tenacity==9.2.1",
-    "tqdm==4.70.1",
-    "truststore==0.10.5",
-    "typing-extensions==4.16.0",
-    "typing-inspection==0.4.5",
-    "urllib3==2.8.0",
-    "uuid-utils==0.20.0",
-    "wcwidth==0.9.6",
-    "websockets==17.4",
-    "xxhash==4.1.0",
-    "yarl==1.25.1",
-    "zstandard==0.26.0",
+    "markdown-it-py>=4.3.0",
+    "mcp>=1,<2",
+    "prompt-toolkit>=3.0.53",
+    "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
-reconmind-ai-intelligent-cybersecurity-assistant = "reconmind_ai_intelligent_cybersecurity_assistant:main"
+ai-agent = "src.interface.ui:run"
 
 [build-system]
-requires = ["uv_build>=0.13.13,<0.14.0"]
+requires = ["uv_build>=0.13.14,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "src"
+module-root = ""
+source-exclude = ["/src/conversation/messages.json", "/src/conversation/messages.json.lock"]
